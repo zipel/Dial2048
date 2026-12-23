@@ -1,0 +1,6 @@
+<!-- Garmin's own sign for the Start button from the SDK's Personality library: placed and sized for each watch. -->
+<layouts>
+    <layout id="Hints">
+        <bitmap id="startHint" personality="system_icon_dark__hint_button_right_top system_loc__hint_button_right_top" />
+    </layout>
+</layouts>

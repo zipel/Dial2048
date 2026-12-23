@@ -1,0 +1,5 @@
+<!-- Watches without the Personality library: GameView draws an arc instead. -->
+<layouts>
+    <layout id="Hints">
+    </layout>
+</layouts>

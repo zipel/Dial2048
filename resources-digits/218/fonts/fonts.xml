@@ -1,0 +1,7 @@
+<!-- Made by tools/make-digits.js -->
+<fonts>
+    <font id="DigitsS" filename="digits_s.fnt" antialias="true" />
+    <font id="DigitsM" filename="digits_m.fnt" antialias="true" />
+    <font id="DigitsL" filename="digits_l.fnt" antialias="true" />
+    <font id="DigitsXL" filename="digits_xl.fnt" antialias="true" />
+</fonts>

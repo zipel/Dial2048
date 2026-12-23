@@ -1,0 +1,27 @@
+<strings>
+    <string id="AppName">Dial 2048</string>
+    <string id="Play">Play</string>
+    <string id="Daily">Daily numbers</string>
+    <string id="HowToPlay">How to play</string>
+    <string id="GoOn">Go on</string>
+    <string id="StartAgain">Start again</string>
+    <string id="MainMenu">Main menu</string>
+    <string id="Leave">Leave, keep game</string>
+    <string id="Best">Best: $1$</string>
+    <string id="Waiting">Goes on at $1$</string>
+    <string id="Today">Today: $1$</string>
+    <string id="SameForAll">The same for everyone</string>
+    <string id="NoRoom">No room left</string>
+    <string id="BestYet">Your best yet</string>
+    <string id="Biggest">Biggest number</string>
+    <string id="BiggestYet">Your biggest yet</string>
+    <string id="Again">Again</string>
+    <string id="Tip1">Equal numbers</string>
+    <string id="Tip2">that touch join</string>
+    <string id="TipButtons1">Up, Down: turn</string>
+    <string id="TipButtons2">Start: shoot</string>
+    <string id="TipTap1">Tap where the</string>
+    <string id="TipTap2">number should go</string>
+    <string id="HelpNext1">Ring in the middle:</string>
+    <string id="HelpNext2">the next color</string>
+</strings>

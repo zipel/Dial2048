@@ -1,0 +1,2 @@
+# Added to monkey.jungle by ./build.sh demo: the game plays by itself.
+base.excludeAnnotations = nodemo

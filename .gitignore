@@ -1,0 +1,15 @@
+# Build output (build.sh and the VS Code extension)
+bin/
+build/
+gen/
+*.prg
+*.prg.debug.xml
+*.iq
+
+# Signing keys must never be committed
+*.der
+*.pem
+developer_key*
+
+# macOS
+.DS_Store
