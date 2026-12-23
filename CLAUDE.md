@@ -31,11 +31,14 @@ Not done yet: a store listing, vibration, more languages, Instinct and rectangul
 
 ## Code
 
-- `source/Dial.mc` has the rules and has to match `tools/rules.c`. After changing one, change the other and record the games
-  again (first lines of `rules.c`); `Tests.mc` replays them.
+- `source/Dial.mc` has the rules and has to match `tools/rules.c` and `web/src/rules.js`. After changing one, change the others and
+  record the games again (first lines of `rules.c`); `Tests.mc` and `web/tools/test.js` replay them.
 - `Game.mc`: flow, buttons, storage (`kept`, `free`, `daily`). `GameView.mc`: drawing and taps. `Sheet.mc`: what every screen
   needs (sizes, fitting text, lists); Mancala has the same file. `Look.mc`: three sets of colours. `Demo.mc`: only in
   `./build.sh demo`.
 - Made by tools, don't edit by hand: `*.jungle` and `resources-icon/` (`tools/make-watch-files.js`), `resources-digits/`
   (`tools/make-digits.js`), `resources-test/games.json` (`tools/rules.c`).
+- `web/` is the browser version, online at https://zipel.github.io/dial2048/ (see `web/README.md`). After a change to the rules or
+  screens: `node web/tools/test.js && node web/tools/build.js preview`, then copy `web/index.html` and `web/preview.png` to `dial2048/`
+  in the zipel.github.io repository, or the daily game differs. `web/src/watch.js` and `web/tools/build.js` are the same files in Mancala.
 - Never change the app id in `manifest.xml`.

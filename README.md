@@ -4,6 +4,8 @@ A 2048 made for round Garmin watches. A number waits in the middle of the dial. 
 flies to the rim, and equal numbers that touch become one. Make 2048 before the dial is full, then see how far you get. Free, no
 account, no internet, no permissions.
 
+**[Play it in your browser](https://zipel.github.io/dial2048/)**, with the same rules and the same daily game as on the watch.
+
 ![Three screens: a dial with numbers up to 2048, a 32 moving to join another 32, and the end of a game](docs/images/screens.png)
 
 - **Buttons:** Up and Down turn the hand, Start shoots, Back opens the pause list.

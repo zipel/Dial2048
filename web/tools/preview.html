@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- The picture shown when the link is shared: 1200 x 630, the page's own watch in a game. node web/tools/build.js preview makes it. -->
+<html lang="en"><head><meta charset="utf-8"><!-- style --><style>
+body{width:1200px;height:630px;overflow:hidden;position:relative}
+.watch{position:absolute;--w:416px;left:714px;top:107px}
+h1{position:absolute;left:64px;top:206px;color:#fff}.title{height:92px;max-width:none}
+p{position:absolute;left:66px;font-size:33px;line-height:1.3;color:#c3c8d6}
+</style></head><body>
+<h1><!-- title --></h1><p style="top:330px">The number puzzle, made round.</p><p style="top:388px;color:#ffcf33">Play it in your browser</p>
+<!-- watch -->
+<i id="tools"></i><i id="say" hidden></i>
+<script src="letters.js"></script><script src="rules.js"></script><script src="flow.js"></script><script src="watch.js"></script><script src="view.js"></script>
+<script>
+{ const { game, Watch } = dial2048; game.seen = true; game.jump([[[10, 6, 2], [9, 4], [7, 3, 1], [8, 5], [], [11, 7, 3]], 3, 1, 26000, 700, 0, 5]); game.aim = 5; Watch.show(); }
+</script>
+</body></html>

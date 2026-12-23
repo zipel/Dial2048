@@ -1,0 +1,4 @@
+# The watch app in source/ is the project. GitHub's language bar leaves out the browser version, whose one-file page (index.html, built
+# from web/src/) is larger than the app.
+web/** linguist-detectable=false
+web/index.html linguist-generated
