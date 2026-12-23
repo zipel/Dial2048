@@ -320,7 +320,7 @@ class GameView extends Sheet {
     }
 
     private function drawPause(dc as Graphics.Dc) as Void {
-        line(dc, grouped((_game.dial as Dial).score), u(80), large, look.gold);
+        line(dc, fill(Rez.Strings.Score, [grouped((_game.dial as Dial).score)]), u(84), large, look.gold);
         rows(dc, Game.PAUSE, _game.selected, u(160));
     }
 

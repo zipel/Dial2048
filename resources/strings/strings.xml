@@ -7,6 +7,7 @@
     <string id="StartAgain">Start again</string>
     <string id="MainMenu">Main menu</string>
     <string id="Leave">Leave, keep game</string>
+    <string id="Score">Score: $1$</string>
     <string id="Best">Best: $1$</string>
     <string id="Waiting">Goes on at $1$</string>
     <string id="Today">Today: $1$</string>
