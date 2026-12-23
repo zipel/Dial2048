@@ -128,15 +128,23 @@ class GameView extends Sheet {
         return value < 14 ? (1 << value).toString() : (1 << (value - 10)) + "K";
     }
 
-    private function digits(value as Number) as Graphics.FontType {
-        return _digits[value < 7 ? 2 : (value < 10 || value > 13 ? 1 : 0)];
+    // The Forerunner 55 has no smooth letters, so four small digits are hard to read there: 1K, 2K ... instead.
+    private function label(value as Number) as String {
+        return look.few && value > 9 ? (1 << (value - 10)) + "K" : number(value);
+    }
+
+    // The largest digits that fit a place. At 12 and 6 o'clock the places lie flat and have room for larger ones.
+    private function digits(s as String, spoke as Number) as Graphics.FontType {
+        var size = s.length() < 3 ? 2 : 4 - s.length();
+        return _digits[size < 2 && spoke % 3 == 0 ? size + 1 : size];
     }
 
     // For Tests: by how many pixels the corners of a label stick out of its place.
     (:debug)
     function overhang(dc as Graphics.Dc, spoke as Number, ring as Number, value as Number) as Float {
-        var w = dc.getTextWidthInPixels(number(value), digits(value)) / 2.0;
-        var h = dc.getFontHeight(digits(value)) / 2.0;
+        var font = digits(label(value), spoke);
+        var w = dc.getTextWidthInPixels(label(value), font) / 2.0;
+        var h = dc.getFontHeight(font) / 2.0;
         var at = center(spoke, ring);
         var outer = (RIM - RING * ring) * scale;
         var inner = outer - (RING - GAP) * scale;
@@ -171,7 +179,8 @@ class GameView extends Sheet {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon(_shapes[spoke][ring]);
         var at = center(spoke, ring);
-        write(dc, number(value), at[0], at[1], digits(value), look.on(color));
+        var s = label(value);
+        write(dc, s, at[0], at[1], digits(s, spoke), look.on(color));
     }
 
     // A number on its way.
@@ -179,7 +188,8 @@ class GameView extends Sheet {
         var color = look.tile(value);
         disc(dc, cx, cy, r + pen(3, 1), 0x000000);
         disc(dc, cx, cy, r, color);
-        write(dc, number(value), cx, cy, _digits[value < 7 ? 1 : 0], look.on(color));
+        var s = label(value);
+        write(dc, s, cx, cy, _digits[s.length() < 3 ? 1 : 0], look.on(color));
     }
 
     // ---- the dial ---------------------------------------------------------------------------------------------------
@@ -264,9 +274,10 @@ class GameView extends Sheet {
     // ---- the other screens ------------------------------------------------------------------------------------------
 
     private function chip(dc as Graphics.Dc, cx as Number, cy as Number, value as Number) as Void {
-        var w = u(value < 7 ? 34 : 44);
+        var s = label(value);
+        var w = u(s.length() < 3 ? 34 : 44);
         slab(dc, cx - w, cy - u(28), 2 * w, u(56), u(12), look.tile(value));
-        write(dc, number(value), cx, cy, _digits[value > 9 && value < 14 ? 1 : 2], look.on(look.tile(value)));
+        write(dc, s, cx, cy, _digits[s.length() > 3 ? 1 : 2], look.on(look.tile(value)));
     }
 
     private function drawTip(dc as Graphics.Dc) as Void {

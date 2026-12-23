@@ -7,11 +7,12 @@ class Demo {
 
     private var _game as Game;
     private var _tick as Number = 0;
+    private var _until as Number = 60; // when to go on with the next part
     private var _timer as Timer.Timer = new Timer.Timer();
 
     function initialize(game as Game) {
         _game = game;
-        _game.play(opening());
+        _game.play(ending());
         _timer.start(method(:onTick), 450, true);
     }
 
@@ -19,6 +20,12 @@ class Demo {
     private function opening() as Dial {
         var stacks = [[11, 6, 3], [9, 5], [7, 4, 1], [10, 8], [6, 2], [8, 5, 2]] as Array<Array<Number> >;
         return Dial.unpack([stacks, 2, 4, 21480, 390, 0, 20261223 + _tick] as Array);
+    }
+
+    // One free place, and nothing fits after it: the game ends.
+    private function ending() as Dial {
+        var stacks = [[11, 6, 3], [9, 5, 1], [7, 4, 2], [10, 8, 5], [6, 2, 4], [8, 5]] as Array<Array<Number> >;
+        return Dial.unpack([stacks, 6, 7, 28344, 512, 0, 20261223] as Array);
     }
 
     // Joins if it can, else takes the lowest stack.
@@ -45,16 +52,16 @@ class Demo {
 
     function onTick() as Void {
         _tick++;
-        if (_game.mode != MODE_PLAY) {
-            if (_tick % 12 == 0) {
-                _game.play(opening());
-            }
+        if (_tick >= _until) { // the end of a game for half a minute, then a good game for a minute
+            var over = _game.mode != MODE_PLAY;
+            _until = _tick + (over ? 130 : 60);
+            _game.play(over ? opening() : ending());
             return;
         }
-        if (_game.movement != MOVE_NONE) {
+        if (_game.mode != MODE_PLAY || _game.movement != MOVE_NONE) {
             return;
         }
-        var spoke = _tick % 200 < 120 ? choose(_game.dial as Dial) : _tick % Dial.SPOKES; // later anywhere, to see the end
+        var spoke = choose(_game.dial as Dial);
         if (_game.aim != spoke) {
             var right = (spoke - _game.aim + Dial.SPOKES) % Dial.SPOKES;
             _game.press(right <= 3 ? :down : :up);
