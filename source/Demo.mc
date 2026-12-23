@@ -11,8 +11,14 @@ class Demo {
 
     function initialize(game as Game) {
         _game = game;
-        _game.play(new Dial(20261223, 0));
+        _game.play(start());
         _timer.start(method(:onTick), 450, true);
+    }
+
+    // Somewhere in the middle of a good game.
+    private function start() as Dial {
+        var stacks = [[11, 6, 3], [9, 5], [7, 4, 1], [10, 8], [6, 2], [8, 5, 2]] as Array<Array<Number> >;
+        return Dial.unpack([stacks, 2, 4, 21480, 390, 0, 20261223 + _tick] as Array);
     }
 
     // Joins if it can, else takes the lowest stack.
@@ -41,7 +47,7 @@ class Demo {
         _tick++;
         if (_game.mode != MODE_PLAY) {
             if (_tick % 12 == 0) {
-                _game.play(new Dial(20261223 + _tick, 0));
+                _game.play(start());
             }
             return;
         }

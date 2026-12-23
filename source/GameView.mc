@@ -87,16 +87,18 @@ class GameView extends Sheet {
         var inner = outer - (RING - GAP) * scale;
         var points = [] as Array<Graphics.Point2D>;
         var a = reach(outer, off + c);
-        for (var i = -3; i <= 3; i++) {
-            points.add(point(spoke, outer, a * i / 3));
+        var n = 5 - ring; // the rim needs the most points to look round
+        for (var i = -n; i <= n; i++) {
+            points.add(point(spoke, outer, a * i / n));
         }
         points.add(point(spoke, outer - 0.3 * c, reach(outer, off + 0.3 * c)));
         points.add(point(spoke, outer - c, reach(outer - c, off)));
         points.add(point(spoke, inner + c, reach(inner + c, off)));
         points.add(point(spoke, inner + 0.3 * c, reach(inner, off + 0.3 * c)));
         a = reach(inner, off + c);
-        for (var i = 3; i >= -3; i -= 2) {
-            points.add(point(spoke, inner, a * i / 3));
+        n = 3 - ring;
+        for (var i = n; i >= -n; i--) {
+            points.add(point(spoke, inner, a * i / n));
         }
         points.add(point(spoke, inner + 0.3 * c, -reach(inner, off + 0.3 * c)));
         points.add(point(spoke, inner + c, -reach(inner + c, off)));
