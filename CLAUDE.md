@@ -6,6 +6,18 @@ apps are in `../CLAUDE.md`.
 **This repo is public.** Keep personal details, business plans and notes about other developers out of every file and commit
 message.
 
+## Status (2026-12-23)
+
+First version. All 118 products build without warnings, and the 67 unit tests pass in the simulator on the fēnix 8 47 mm and the
+Forerunner 55. Looked at in the simulator on those two, the fēnix 5, fēnix 7, vívoactive 3 and Venu 3. **Nothing has been tried
+on a real watch.** To find out there:
+
+- How long does it take to draw the dial? `Game.slow` drops the flying when that takes over 90 ms.
+- Does holding Up arrive as `KEY_MENU`, and a sideways swipe as Back?
+- Are four digits large enough, and can the colours be told apart on a MIP screen?
+
+Not done yet: a store listing, vibration, more languages, Instinct and rectangular watches.
+
 ## Rules of the game
 
 - Six spokes, three rings. A stack grows from the rim inwards. Each equal neighbour doubles a number, so three 8s make 32.
