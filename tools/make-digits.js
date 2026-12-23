@@ -15,7 +15,7 @@ document.fonts.load('20px D').then(() => { const out = ${JSON.stringify(jobs)}.m
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = j.px + 'px D';
   const cap = g.measureText('H').actualBoundingBoxAscent, high = Math.round(cap) + 2; let x = 0; const signs = [...'${SIGNS}'].map(s => {
     const wide = g.measureText(s).width, step = Math.round(wide), at = { s, x, wide, step }; x += step + 3; return at; });
-  c.width = x; c.height = high; g.font = j.px + 'px D'; g.fillStyle = '#fff';
+  c.width = x; c.height = high; g.fillRect(0, 0, x, high); g.font = j.px + 'px D'; g.fillStyle = '#fff'; // on black: the compiler takes the edges from the brightness, not from the transparency
   for (const s of signs) g.fillText(s.s, s.x + 1 + (s.step - s.wide) / 2, 1 + (high - 2 + cap) / 2);
   return { ...j, high, signs, total: x, png: c.toDataURL().split(',')[1] }; });
   document.body.innerHTML = '<pre>' + JSON.stringify(out) + '</pre>'; });

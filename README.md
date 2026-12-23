@@ -4,6 +4,8 @@ A 2048 made for round Garmin watches. A number waits in the middle of the dial. 
 flies to the rim, and equal numbers that touch become one. How far do you get before the dial is full? Free, no account, no
 internet, no permissions.
 
+![Three screens: a dial with numbers up to 2048, a 32 moving to join another 32, and the end of a game](docs/images/screens.png)
+
 - **Buttons:** Up and Down turn the hand, Start shoots, Back opens the pause list.
 - **Touch:** tap where the number should go.
 - **The ring in the middle** shows the color of the next number.
