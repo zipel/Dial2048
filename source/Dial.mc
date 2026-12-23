@@ -63,6 +63,16 @@ class Dial {
         return stacks[s].size() < RINGS || stacks[s][RINGS - 1] == now;
     }
 
+    // Every place taken. The game goes on as long as a spoke takes the number that is due.
+    function isFull() as Boolean {
+        for (var s = 0; s < SPOKES; s++) {
+            if (stacks[s].size() < RINGS) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     function isOver() as Boolean {
         for (var s = 0; s < SPOKES; s++) {
             if (takes(s)) {

@@ -58,8 +58,10 @@ class GameView extends Sheet {
                 drawHelp(dc);
                 break;
             default:
-                if (_game.tip) {
-                    drawTip(dc);
+                if (_game.note == NOTE_RULES) {
+                    drawRules(dc);
+                } else if (_game.note == NOTE_GOAL) {
+                    drawGoal(dc);
                 } else {
                     drawDial(dc);
                     _game.slow = System.getTimer() - started > 90;
@@ -112,10 +114,10 @@ class GameView extends Sheet {
         return [at[0].toNumber(), at[1].toNumber()] as Array<Number>;
     }
 
-    private function outline(dc as Graphics.Dc, spoke as Number, ring as Number, color as Number) as Void {
+    private function outline(dc as Graphics.Dc, spoke as Number, ring as Number, color as Number, width as Number) as Void {
         var points = _shapes[spoke][ring];
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(pen(4, 2));
+        dc.setPenWidth(width);
         for (var i = 0; i < points.size(); i++) {
             var to = points[(i + 1) % points.size()];
             dc.drawLine(points[i][0], points[i][1], to[0], to[1]);
@@ -225,15 +227,26 @@ class GameView extends Sheet {
                     drawBall(dc, from[0] + ((to[0] - from[0]) * 2 * t).toNumber(), from[1] + ((to[1] - from[1]) * 2 * t).toNumber(), u(24), d.gone[i][2]);
                 }
             } else {
-                outline(dc, d.spoke, d.ring, look.text);
+                outline(dc, d.spoke, d.ring, look.text, pen(4, 2));
             }
         } else if (moving == MOVE_BUMP) {
-            outline(dc, _game.aim, Dial.RINGS - 1, look.red);
-        } else if (moving == MOVE_NONE && d.takes(_game.aim)) {
-            var high = d.stacks[_game.aim].size();
-            outline(dc, _game.aim, high < Dial.RINGS ? high : Dial.RINGS - 1, look.text);
+            outline(dc, _game.aim, Dial.RINGS - 1, look.red, pen(5, 2));
+        } else if (moving == MOVE_NONE) {
+            drawChoice(dc, d);
         }
         drawHub(dc, d, moving == MOVE_END);
+    }
+
+    // The place where the number would land. Once every place is taken, thinner also the other spokes that still take it.
+    private function drawChoice(dc as Graphics.Dc, d as Dial) as Void {
+        var full = d.isFull();
+        for (var s = 0; s < Dial.SPOKES; s++) {
+            if (d.takes(s) && (full || s == _game.aim)) {
+                var high = d.stacks[s].size();
+                var here = s == _game.aim;
+                outline(dc, s, high < Dial.RINGS ? high : Dial.RINGS - 1, here ? look.text : look.soft, here ? pen(full ? 7 : 4, full ? 4 : 2) : pen(2, 1));
+            }
+        }
     }
 
     // MIP screens can't show the empty places as dark shapes, so there the borders are drawn.
@@ -251,17 +264,21 @@ class GameView extends Sheet {
 
     // The number that is due, in a ring of the next one's colour, and a hand that points at the chosen spoke.
     private function drawHub(dc as Graphics.Dc, d as Dial, over as Boolean) as Void {
-        var color = over ? look.red : look.tile(d.now);
         disc(dc, middle, middle, u(HUB), 0x000000);
         if (!over) {
-            drawHand(dc, _game.aim, u(18), 14, 0x000000);
-            drawHand(dc, _game.aim, u(14), 10, d.takes(_game.aim) ? look.text : look.dim);
-            disc(dc, middle, middle, u(HUB), 0x000000);
-            disc(dc, middle, middle, u(HUB - 2), look.tile(d.next));
-            disc(dc, middle, middle, u(HUB - 2) - pen(5, 2), 0x000000);
+            var tip = d.stacks[_game.aim].size() < Dial.RINGS ? 10 : 0; // shorter where a number lies next to the middle
+            drawHand(dc, _game.aim, u(18), tip + 4, 0x000000);
+            drawHand(dc, _game.aim, u(14), tip, d.takes(_game.aim) ? look.text : look.dim);
         }
-        disc(dc, middle, middle, u(HUB - 2) - pen(5, 2) - pen(2, 1), color);
-        write(dc, number(d.now), middle, middle, _digits[3], look.on(color));
+        drawDue(dc, middle, d.now, over ? 0x000000 : look.tile(d.next), over ? look.red : look.tile(d.now));
+    }
+
+    private function drawDue(dc as Graphics.Dc, cy as Number, value as Number, ring as Number, color as Number) as Void {
+        disc(dc, middle, cy, u(HUB), 0x000000);
+        disc(dc, middle, cy, u(HUB - 2), ring);
+        disc(dc, middle, cy, u(HUB - 2) - pen(5, 2), 0x000000);
+        disc(dc, middle, cy, u(HUB - 2) - pen(5, 2) - pen(2, 1), color);
+        write(dc, number(value), middle, cy, _digits[3], look.on(color));
     }
 
     private function drawHand(dc as Graphics.Dc, spoke as Number, half as Number, tip as Number, color as Number) as Void {
@@ -280,18 +297,62 @@ class GameView extends Sheet {
         write(dc, s, cx, cy, _digits[s.length() > 3 ? 1 : 2], look.on(look.tile(value)));
     }
 
-    private function drawTip(dc as Graphics.Dc) as Void {
-        chip(dc, u(100), u(98), 3);
-        chip(dc, u(184), u(98), 3);
-        chip(dc, u(330), u(98), 4);
+    private function arrow(dc as Graphics.Dc, x as Number, y as Number, way as Number) as Void {
         dc.setColor(look.text, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[u(272), u(98)], [u(250), u(84)], [u(250), u(112)]] as Array<Graphics.Point2D>);
-        dc.fillRectangle(u(234), u(94), u(18), u(8));
-        line(dc, Rez.Strings.Tip1, u(170), normal, look.text);
-        line(dc, Rez.Strings.Tip2, u(216), normal, look.text);
-        line(dc, buttons ? Rez.Strings.TipButtons1 : Rez.Strings.TipTap1, u(292), normal, look.gold);
-        line(dc, buttons ? Rez.Strings.TipButtons2 : Rez.Strings.TipTap2, u(338), normal, look.gold);
+        dc.fillPolygon([[x + way * u(19), y], [x - way * u(3), y - u(14)], [x - way * u(3), y + u(14)]] as Array<Graphics.Point2D>);
+        dc.fillRectangle(x - (way > 0 ? u(19) : 0), y - u(4), u(19), u(8));
+    }
+
+    private function button(dc as Graphics.Dc, what as ResourceId) as Void {
+        slab(dc, u(117), u(318), u(220), u(62), u(31), look.button);
+        write(dc, what, middle, u(349), normal, look.on(look.button));
         startHint(dc);
+    }
+
+    // What matters for a first game.
+    private function drawRules(dc as Graphics.Dc) as Void {
+        chip(dc, u(112), u(86), 3);
+        chip(dc, u(192), u(86), 3);
+        arrow(dc, u(258), u(86), 1);
+        chip(dc, u(332), u(86), 4);
+        line(dc, Rez.Strings.Tip1, u(146), small, look.text);
+        line(dc, Rez.Strings.Tip2, u(188), small, look.text);
+        line(dc, Rez.Strings.Goal1, u(238), small, look.gold);
+        line(dc, Rez.Strings.Goal2, u(280), small, look.gold);
+        line(dc, buttons ? Rez.Strings.TipButtons1 : Rez.Strings.TipTap1, u(330), small, look.soft);
+        line(dc, buttons ? Rez.Strings.TipButtons2 : Rez.Strings.TipTap2, u(372), small, look.soft);
+        startHint(dc);
+    }
+
+    private function drawHelp(dc as Graphics.Dc) as Void {
+        if (_game.page == 0) {
+            drawRules(dc);
+        } else {
+            drawDue(dc, u(80), 2, look.tile(4), look.tile(2));
+            line(dc, Rez.Strings.HelpNext1, u(146), small, look.text);
+            line(dc, Rez.Strings.HelpNext2, u(188), small, look.text);
+            for (var i = 0; i < 3; i++) {
+                chip(dc, u(94 + 74 * i), u(256), 5 - 2 * i);
+            }
+            arrow(dc, u(306), u(256), -1);
+            drawBall(dc, u(364), u(256), u(27), 1);
+            line(dc, Rez.Strings.Full1, u(320), small, look.text);
+            line(dc, Rez.Strings.Full2, u(362), small, look.text);
+            startHint(dc);
+        }
+        for (var i = 0; i < Game.PAGES; i++) {
+            var here = i == _game.page;
+            disc(dc, middle + u(24 * i - 12 * (Game.PAGES - 1)), u(416), pen(here ? 7 : 4, here ? 4 : 2), here ? look.gold : look.soft);
+        }
+    }
+
+    // The first 2048 of a game.
+    private function drawGoal(dc as Graphics.Dc) as Void {
+        line(dc, "2048!", u(90), large, look.gold);
+        chip(dc, middle, u(166), Game.GOAL);
+        line(dc, Rez.Strings.More1, u(232), small, look.text);
+        line(dc, Rez.Strings.More2, u(276), small, look.text);
+        button(dc, Rez.Strings.GoOn);
     }
 
     private function drawMenu(dc as Graphics.Dc) as Void {
@@ -306,18 +367,18 @@ class GameView extends Sheet {
         if (_game.selected == 0) {
             var score = _game.waiting(false);
             if (score > 0) {
-                note = fill(Rez.Strings.Waiting, [grouped(score)]);
+                note = fill(Rez.Strings.Score, [grouped(score)]);
             } else if (_game.best > 0) {
                 note = fill(Rez.Strings.Best, [grouped(_game.best)]);
             }
         } else if (_game.selected == 1) {
             var score = _game.waiting(true);
             if (score > 0) {
-                note = fill(Rez.Strings.Waiting, [grouped(score)]);
+                note = fill(Rez.Strings.Score, [grouped(score)]);
             } else if (_game.day == Game.today()) {
                 note = fill(Rez.Strings.Today, [grouped(_game.dayBest)]);
             } else {
-                note = words(Rez.Strings.SameForAll);
+                note = words(Rez.Strings.NewDaily);
             }
         }
         if (note != null) {
@@ -332,29 +393,19 @@ class GameView extends Sheet {
 
     private function drawPause(dc as Graphics.Dc) as Void {
         line(dc, fill(Rez.Strings.Score, [grouped((_game.dial as Dial).score)]), u(84), large, look.gold);
-        rows(dc, Game.PAUSE, _game.selected, u(160));
-    }
-
-    private function drawHelp(dc as Graphics.Dc) as Void {
-        line(dc, Rez.Strings.HowToPlay, u(62), normal, look.gold);
-        var lines = [buttons ? Rez.Strings.TipButtons1 : Rez.Strings.TipTap1, buttons ? Rez.Strings.TipButtons2 : Rez.Strings.TipTap2, Rez.Strings.Tip1,
-            Rez.Strings.Tip2, Rez.Strings.HelpNext1, Rez.Strings.HelpNext2] as Array<ResourceId>;
-        for (var i = 0; i < lines.size(); i++) {
-            line(dc, lines[i], u(122) + i * u(46) + (i / 2) * u(6), small, i / 2 == 1 ? look.soft : look.text);
-        }
+        rows(dc, _game.asked ? Game.ASK : Game.PAUSE, _game.selected, u(160));
     }
 
     private function drawOver(dc as Graphics.Dc) as Void {
         var d = _game.dial as Dial;
         var most = d.biggest();
         line(dc, Rez.Strings.NoRoom, u(58), small, look.soft);
-        line(dc, grouped(d.score), u(112), large, look.text);
-        line(dc, _game.record ? words(Rez.Strings.BestYet) : fill(Rez.Strings.Best, [grouped(_game.best)]), u(166), small, _game.record ? look.green : look.soft);
+        line(dc, fill(Rez.Strings.Score, [grouped(d.score)]), u(112), large, look.text);
+        var note = d.day == 0 ? fill(Rez.Strings.Best, [grouped(_game.best)]) : fill(Rez.Strings.Today, [grouped(_game.dayBest)]);
+        line(dc, _game.record ? words(Rez.Strings.BestYet) : note, u(166), small, _game.record ? look.green : look.soft);
         chip(dc, middle, u(228), most);
         line(dc, _game.newBiggest ? Rez.Strings.BiggestYet : Rez.Strings.Biggest, u(282), small, _game.newBiggest ? look.green : look.soft);
-        slab(dc, u(117), u(318), u(220), u(62), u(31), look.button);
-        write(dc, Rez.Strings.Again, middle, u(349), normal, look.on(look.button));
-        startHint(dc);
+        button(dc, Rez.Strings.Again);
     }
 
     // ---- taps -------------------------------------------------------------------------------------------------------
@@ -371,7 +422,7 @@ class GameView extends Sheet {
                 _game.press(:start);
             }
         } else if (mode == MODE_HELP) {
-            _game.press(:back);
+            _game.press(:start);
         } else if (!_game.skip()) {
             var spoke = spokeAt(x, y);
             if (spoke >= 0) {

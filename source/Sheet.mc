@@ -17,6 +17,7 @@ class Sheet extends WatchUi.View {
     protected var normal as Graphics.FontDefinition = Graphics.FONT_TINY;
     protected var large as Graphics.FontDefinition = Graphics.FONT_MEDIUM;
     protected var buttons as Boolean; // Up and Down; without them the game is played by touch
+    private var _single as Boolean; // no other button than Start
     private var _hints as Array<WatchUi.Drawable> = [];
     // The list on the screen, for taps.
     private var _top as Number = 0;
@@ -28,6 +29,7 @@ class Sheet extends WatchUi.View {
         var settings = System.getDeviceSettings();
         look = new Look(settings.screenWidth);
         buttons = (settings.inputButtons & System.BUTTON_INPUT_UP) != 0 && (settings.inputButtons & System.BUTTON_INPUT_DOWN) != 0;
+        _single = (settings.inputButtons & System.BUTTON_INPUT_ESC) == 0;
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -120,7 +122,8 @@ class Sheet extends WatchUi.View {
         if (_hints.size() == 0) {
             dc.setColor(look.text, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(u(8));
-            dc.drawArc(middle, middle, middle - u(6), Graphics.ARC_COUNTER_CLOCKWISE, 23, 37);
+            var at = _single ? 353 : 23; // a watch with only one button has it at 3 o'clock
+            dc.drawArc(middle, middle, middle - u(6), Graphics.ARC_COUNTER_CLOCKWISE, at, (at + 14) % 360);
             dc.setPenWidth(1);
         }
     }
@@ -135,7 +138,7 @@ class Sheet extends WatchUi.View {
         for (var i = 0; i < _size; i++) {
             var cy = top + i * _step;
             if (i == chosen) {
-                slab(dc, u(72), cy - _step / 2 + u(2), u(310), _step - u(4), u(16), look.row);
+                slab(dc, u(62), cy - _step / 2 + u(2), u(330), _step - u(4), u(16), look.row);
             }
             write(dc, items[i], middle, cy, normal, i == chosen ? look.text : look.soft);
         }

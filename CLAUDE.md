@@ -9,9 +9,11 @@ message.
 ## Rules of the game
 
 - Six spokes, three rings. A stack grows from the rim inwards. Each equal neighbour doubles a number, so three 8s make 32.
-- A full spoke takes only a number equal to the one on top. The game ends when no spoke takes the number that is due.
+- A full spoke takes only a number equal to the one on top. The game ends when no spoke takes the number that is due. On the
+  screen a spoke is called a row.
 - New numbers: 2, 4 and 8, from the 40th number on also 16, from the 100th on also 32. They depend only on the seed, so the
-  daily game (seed = date) is the same for everyone.
+  daily game (seed = date) is the same for everyone. It ends with its day: what was left of it counts when the app starts again.
+- Every game counts for the records, also one that is given up with "Start again", which asks first.
 - The size (6 x 3) and this mix come from computer players (`tools/rules.c balance`): with 6 x 4 even greedy play reaches 2048
   in 9 of 10 games.
 

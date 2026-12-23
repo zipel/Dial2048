@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -100,11 +101,12 @@ module Checks {
         view.onLayout(dc);
         var buttons = [:start, :up, :down, :start, :back, :menu] as Array<Symbol>;
         var modes = 0;
+        game.patience = 0;
         for (var i = 0; i < 60; i++) {
             if (i % 20 == 0) {
                 var d = make([[5, 4, 3], [2, 1], [], [7, 6, 5], [1], [3, 2, 1]] as Array<Array<Number> >, 1 + (Math.rand() % 5));
                 game.play(d);
-                game.tip = i == 20;
+                game.note = i == 20 ? NOTE_RULES : (i == 40 ? NOTE_GOAL : NOTE_NONE);
             }
             var button = buttons[Math.rand() % (Math.rand() % 3 == 0 ? 6 : 3)];
             if (game.mode == MODE_MENU && button == :back) {
@@ -261,10 +263,126 @@ function noRoomEndsIt(logger as Logger) as Boolean {
     game.press(:start);
     Test.assertEqual(game.mode, MODE_OVER);
     Test.assert(game.best >= was);
+    game.press(:start); // meant for the dial: no new game yet
+    game.press(:back);
+    Test.assertEqual(game.mode, MODE_OVER);
+    game.patience = 0;
     game.press(:back);
     Test.assertEqual(game.mode, MODE_MENU);
     Test.assert(!game.press(:back)); // leaves the app
     game.stopTimer();
+    return true;
+}
+
+(:test)
+function startAgainAsksAndCounts(logger as Logger) as Boolean {
+    var game = new Game();
+    var d = Checks.make([[13], [], [], [], [], []] as Array<Array<Number> >, 1);
+    d.drops = 9;
+    d.score = 987654;
+    game.play(d);
+    game.best = 100;
+    game.biggest = 5;
+    game.press(:back);
+    game.press(:down);
+    game.press(:start);
+    Test.assert(game.asked && game.mode == MODE_PAUSE);
+    game.press(:down); // no
+    Test.assert(!game.asked);
+    game.press(:up);
+    game.press(:start);
+    game.press(:start); // yes
+    Test.assertEqual(game.mode, MODE_PLAY);
+    Test.assertEqual((game.dial as Dial).score, 0);
+    Test.assertEqual(game.best, 987654);
+    Test.assertEqual(game.biggest, 13);
+    // Nothing is lost before the first number: no question.
+    game.patience = 0;
+    game.note = NOTE_NONE;
+    game.press(:back);
+    game.choose(1);
+    Test.assertEqual(game.mode, MODE_PLAY);
+    game.stopTimer();
+    return true;
+}
+
+(:test)
+function dailyGamesCountForTheirDay(logger as Logger) as Boolean {
+    var game = new Game();
+    game.day = 20261222;
+    game.dayBest = 70;
+    var d = Checks.make([[3], [], [], [], [], []] as Array<Array<Number> >, 1);
+    d.day = 20261223;
+    d.score = 50;
+    d.drops = 1;
+    game.play(d);
+    game.press(:back);
+    game.choose(1);
+    game.choose(1);
+    Test.assertEqual(game.day, 20261223);
+    Test.assertEqual(game.dayBest, 50);
+    Test.assertEqual((game.dial as Dial).day, Game.today());
+    game.stopTimer();
+    return true;
+}
+
+(:test)
+function goalShowsOnce(logger as Logger) as Boolean {
+    var game = new Game();
+    game.play(Checks.make([[10], [], [], [], [], []] as Array<Array<Number> >, 10));
+    game.shoot(0);
+    game.press(:down); // the join ends at once, and the page comes up
+    Test.assertEqual(game.note, NOTE_GOAL);
+    Test.assertEqual(game.aim, 0);
+    game.press(:start); // too early
+    Test.assertEqual(game.note, NOTE_GOAL);
+    game.patience = 0;
+    game.press(:start);
+    Test.assertEqual(game.note, NOTE_NONE);
+    var d = game.dial as Dial;
+    Test.assertEqual(d.biggest(), Game.GOAL);
+    d.now = 10;
+    d.stacks[3] = [10] as Array<Number>;
+    game.shoot(3); // a second 2048
+    game.press(:down);
+    Test.assertEqual(game.note, NOTE_NONE);
+    game.stopTimer();
+    return true;
+}
+
+(:test)
+function brokenStorageIsLeftAside(logger as Logger) as Boolean {
+    var keys = ["kept", "free", "daily"] as Array<String>;
+    var was = [] as Array;
+    for (var i = 0; i < 3; i++) {
+        was.add(Application.Storage.getValue(keys[i]));
+    }
+    var bad = [5, "x", [1, 2], [900, 7, 20200101, 30, true, 0]] as Array<Application.Storage.ValueType>;
+    for (var i = 0; i < bad.size(); i++) {
+        for (var k = 0; k < 3; k++) {
+            Application.Storage.setValue(keys[k], k == 0 ? bad[i] : bad[i % 3]);
+        }
+        var game = new Game();
+        Test.assertEqual(game.mode, MODE_MENU);
+        Test.assertEqual(game.best, i == 3 ? 900 : 0);
+    }
+    // Yesterday's daily game doesn't go on, but counts.
+    var d = Checks.make([[8], [], [], [], [], []] as Array<Array<Number> >, 1);
+    d.day = 20200102;
+    d.score = 1000;
+    Application.Storage.setValue("daily", d.pack() as Array<Application.Storage.ValueType>);
+    Application.Storage.setValue("kept", [900, 7, 20200101, 30, true, 1] as Array<Application.Storage.ValueType>);
+    var game = new Game();
+    Test.assertEqual(game.mode, MODE_MENU);
+    Test.assertEqual(game.best, 1000);
+    Test.assertEqual(game.dayBest, 1000);
+    for (var i = 0; i < 3; i++) {
+        if (was[i] == null) {
+            Application.Storage.deleteValue(keys[i]);
+        } else {
+            Application.Storage.setValue(keys[i], was[i] as Application.Storage.ValueType);
+        }
+    }
     return true;
 }
 

@@ -22,26 +22,39 @@ enum Movement {
     MOVE_END // no room anywhere
 }
 
+// A page over the dial, until a press closes it.
+enum Note {
+    NOTE_NONE,
+    NOTE_RULES, // before the very first game
+    NOTE_GOAL // the first 2048 of a game
+}
+
 // What happens on which press. GameView draws it, GameDelegate passes on buttons and taps.
 class Game {
 
     static const MENU = [Rez.Strings.Play, Rez.Strings.Daily, Rez.Strings.HowToPlay] as Array<ResourceId>;
     static const PAUSE = [Rez.Strings.GoOn, Rez.Strings.StartAgain, Rez.Strings.MainMenu, Rez.Strings.Leave] as Array<ResourceId>;
+    static const ASK = [Rez.Strings.GoOn, Rez.Strings.EndThis, Rez.Strings.MainMenu, Rez.Strings.Leave] as Array<ResourceId>;
+    static const PAGES = 2; // of How to play
+    static const GOAL = 11; // 2048
     private const KEYS = ["free", "daily"] as Array<String>;
 
     var mode as Mode = MODE_MENU;
     var selected as Number = 0;
     var dial as Dial?;
     var aim as Number = 0; // the spoke that the hand points at
-    var tip as Boolean = false; // the rules, before the very first game
+    var note as Note = NOTE_NONE;
+    var page as Number = 0; // of How to play
+    var asked as Boolean = false; // "Start again" was pressed once: it ends the game, so it takes a second press
     var keeps as Boolean = true; // the demo and the tests keep nothing
+    var patience as Number = 600; // for so many ms a new page or the end of a game ignores presses that were meant for the dial
 
     // Kept between games.
     var best as Number = 0;
     var biggest as Number = 0;
     var day as Number = 0;
     var dayBest as Number = 0;
-    private var _seen as Boolean = false;
+    private var _seen as Boolean = false; // the rules
     private var _games as Array<Dial?> = [null, null] as Array<Dial?>; // the free game and the daily one wait here
 
     // The end of a game.
@@ -52,13 +65,15 @@ class Game {
     var movement as Movement = MOVE_NONE;
     var thrown as Number = 0;
     var slow as Boolean = false; // set by the view when drawing takes long: then things don't fly
+    private var _most as Number = 0; // the biggest number before the last shot
+    private var _arrived as Number = 0; // when the page or the end came up
     private var _started as Number = 0;
     private var _length as Number = 1;
     private var _timer as Timer.Timer = new Timer.Timer();
 
     function initialize() {
-        var kept = Application.Storage.getValue("kept") as Array?;
-        if (kept == null) {
+        var kept = Application.Storage.getValue("kept");
+        if (!(kept instanceof Lang.Array) || kept.size() != 6) {
             return;
         }
         best = kept[0] as Number;
@@ -67,16 +82,23 @@ class Game {
         dayBest = kept[3] as Number;
         _seen = kept[4] as Boolean;
         for (var i = 0; i < 2; i++) {
-            var game = Application.Storage.getValue(KEYS[i]) as Array?;
-            if (game != null) {
-                _games[i] = Dial.unpack(game);
+            var game = Application.Storage.getValue(KEYS[i]);
+            if (game instanceof Lang.Array && game.size() == 7) {
+                _games[i] = Dial.unpack(game as Array);
             }
+        }
+        // A daily game ends with its day.
+        var old = _games[1];
+        if (old != null && old.day != today()) {
+            count(old);
+            _games[1] = null;
         }
         // A game that was left goes on at once.
         var last = kept[5] as Number;
         if (last >= 0 && _games[last] != null) {
             dial = _games[last];
             mode = MODE_PLAY;
+            note = _seen ? NOTE_NONE : NOTE_RULES;
         }
     }
 
@@ -121,7 +143,7 @@ class Game {
     // ---- a game -----------------------------------------------------------------------------------------------------
 
     // Goes on with the game that waits, or starts one.
-    private function open(daily as Boolean) as Void {
+    private function enter(daily as Boolean) as Void {
         if (waiting(daily) < 0) {
             begin(daily);
             return;
@@ -131,25 +153,40 @@ class Game {
     }
 
     private function begin(daily as Boolean) as Void {
+        var old = _games[daily ? 1 : 0];
+        if (old != null) { // given up, or a daily game of another day
+            count(old);
+        }
         var date = daily ? today() : 0;
         Math.srand(System.getTimer() + Time.now().value());
         var d = new Dial(daily ? date : 1 + (Math.rand() & 0x3FFFFFFF), date);
         _games[daily ? 1 : 0] = d;
         dial = d;
         aim = 0;
-        tip = !_seen;
-        _seen = true;
         movement = MOVE_NONE;
+        open(_seen ? NOTE_NONE : NOTE_RULES);
         show(MODE_PLAY, 0);
         keepGames();
+    }
+
+    private function open(which as Note) as Void {
+        note = which;
+        _arrived = System.getTimer();
+    }
+
+    // Did the page or the end of the game come up just now? Then a press was meant for what was there before.
+    private function early() as Boolean {
+        return System.getTimer() - _arrived < patience;
     }
 
     // For the demo and the tests: this game, and nothing is kept.
     function play(d as Dial) as Void {
         keeps = false;
+        _games = [null, null] as Array<Dial?>;
+        _games[d.day == 0 ? 0 : 1] = d;
         dial = d;
         aim = 0;
-        tip = false;
+        note = NOTE_NONE;
         movement = MOVE_NONE;
         _timer.stop();
         show(MODE_PLAY, 0);
@@ -164,12 +201,13 @@ class Game {
             return;
         }
         thrown = d.now;
+        _most = d.biggest();
         d.put(spoke);
         move(MOVE_FLY, 90 + 20 * (Dial.RINGS - d.ring));
     }
 
-    private function finish() as Void {
-        var d = dial as Dial;
+    // The records. Every game counts, also one that is given up.
+    private function count(d as Dial) as Void {
         var most = d.biggest();
         record = d.score > best;
         newBiggest = most > biggest;
@@ -180,15 +218,21 @@ class Game {
             biggest = most;
         }
         if (d.day != 0) {
-            if (day != d.day) {
+            if (d.day > day) {
                 day = d.day;
                 dayBest = 0;
             }
-            if (d.score > dayBest) {
+            if (d.day == day && d.score > dayBest) {
                 dayBest = d.score;
             }
         }
+    }
+
+    private function finish() as Void {
+        var d = dial as Dial;
+        count(d);
         _games[d.day == 0 ? 0 : 1] = null;
+        _arrived = System.getTimer();
         show(MODE_OVER, 0);
         keepGames();
     }
@@ -205,7 +249,11 @@ class Game {
                 list(button, MENU.size());
                 break;
             case MODE_HELP:
-                show(MODE_MENU, 2);
+                page += button == :up ? -1 : 1;
+                if (page < 0 || page >= PAGES || button == :back || button == :menu) {
+                    show(MODE_MENU, 2);
+                }
+                WatchUi.requestUpdate();
                 break;
             case MODE_PAUSE:
                 if (button == :back || button == :menu) {
@@ -215,10 +263,13 @@ class Game {
                 }
                 break;
             case MODE_OVER:
+                if (early()) {
+                    break;
+                }
                 if (button == :start) {
                     begin((dial as Dial).day != 0);
                 } else if (button == :back || button == :menu) {
-                    show(MODE_MENU, 0);
+                    show(MODE_MENU, (dial as Dial).day != 0 ? 1 : 0);
                 }
                 break;
             default:
@@ -244,6 +295,7 @@ class Game {
     private function show(next as Mode, item as Number) as Void {
         mode = next;
         selected = item;
+        asked = false;
         WatchUi.requestUpdate();
     }
 
@@ -256,6 +308,7 @@ class Game {
             choose(selected);
             return;
         }
+        asked = false;
         WatchUi.requestUpdate();
     }
 
@@ -264,12 +317,18 @@ class Game {
         selected = item;
         if (mode == MODE_MENU) {
             if (item == 2) {
+                page = 0;
                 show(MODE_HELP, 0);
             } else {
-                open(item == 1);
+                enter(item == 1);
             }
         } else if (item == 1) {
-            begin((dial as Dial).day != 0);
+            if (asked || (dial as Dial).drops == 0) {
+                begin((dial as Dial).day != 0);
+            } else {
+                asked = true;
+                WatchUi.requestUpdate();
+            }
         } else if (item == 2) {
             show(MODE_MENU, (dial as Dial).day != 0 ? 1 : 0);
         } else if (item == 3) {
@@ -280,11 +339,14 @@ class Game {
         }
     }
 
-    // A new press never waits for a movement to end. True if the press was only to go on: after the rules or at the end.
+    // A new press never waits for a movement to end. True if the press was only to go on: from a page or at the end.
     function skip() as Boolean {
-        if (tip) {
-            tip = false;
-            WatchUi.requestUpdate();
+        if (note != NOTE_NONE) {
+            if (!early()) {
+                _seen = _seen || note == NOTE_RULES;
+                note = NOTE_NONE;
+                WatchUi.requestUpdate();
+            }
             return true;
         }
         if (movement == MOVE_END) {
@@ -292,7 +354,7 @@ class Game {
             return true;
         }
         finishMove();
-        return movement == MOVE_END;
+        return movement == MOVE_END || note != NOTE_NONE;
     }
 
     // ---- movements --------------------------------------------------------------------------------------------------
@@ -339,8 +401,13 @@ class Game {
         var was = movement;
         movement = MOVE_NONE;
         _timer.stop();
-        if (was != MOVE_END && was != MOVE_NONE && (dial as Dial).isOver()) {
-            move(MOVE_END, 1300);
+        if (was == MOVE_FLY || was == MOVE_JOIN) {
+            var d = dial as Dial;
+            if (d.isOver()) {
+                move(MOVE_END, 1300);
+            } else if (_most < GOAL && d.biggest() >= GOAL) {
+                open(NOTE_GOAL);
+            }
         }
         WatchUi.requestUpdate();
     }

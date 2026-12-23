@@ -1,17 +1,17 @@
 <strings>
     <string id="AppName">Dial 2048</string>
     <string id="Play">Play</string>
-    <string id="Daily">Daily numbers</string>
+    <string id="Daily">Daily game</string>
     <string id="HowToPlay">How to play</string>
     <string id="GoOn">Go on</string>
     <string id="StartAgain">Start again</string>
+    <string id="EndThis">End this game?</string>
     <string id="MainMenu">Main menu</string>
     <string id="Leave">Leave, keep game</string>
     <string id="Score">Score: $1$</string>
     <string id="Best">Best: $1$</string>
-    <string id="Waiting">Goes on at $1$</string>
     <string id="Today">Today: $1$</string>
-    <string id="SameForAll">The same for everyone</string>
+    <string id="NewDaily">New every day</string>
     <string id="NoRoom">No room left</string>
     <string id="BestYet">Your best yet</string>
     <string id="Biggest">Biggest number</string>
@@ -19,10 +19,16 @@
     <string id="Again">Again</string>
     <string id="Tip1">Equal numbers</string>
     <string id="Tip2">that touch join</string>
+    <string id="Goal1">Make 2048 before</string>
+    <string id="Goal2">the dial is full</string>
     <string id="TipButtons1">Up, Down: turn</string>
     <string id="TipButtons2">Start: shoot</string>
     <string id="TipTap1">Tap where the</string>
     <string id="TipTap2">number should go</string>
     <string id="HelpNext1">Ring in the middle:</string>
-    <string id="HelpNext2">the next color</string>
+    <string id="HelpNext2">the next number\'s color</string>
+    <string id="Full1">A full row takes only</string>
+    <string id="Full2">the number at its end</string>
+    <string id="More1">There is still room.</string>
+    <string id="More2">How far can you get?</string>
 </strings>
