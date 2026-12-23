@@ -11,12 +11,12 @@ class Demo {
 
     function initialize(game as Game) {
         _game = game;
-        _game.play(start());
+        _game.play(opening());
         _timer.start(method(:onTick), 450, true);
     }
 
     // Somewhere in the middle of a good game.
-    private function start() as Dial {
+    private function opening() as Dial {
         var stacks = [[11, 6, 3], [9, 5], [7, 4, 1], [10, 8], [6, 2], [8, 5, 2]] as Array<Array<Number> >;
         return Dial.unpack([stacks, 2, 4, 21480, 390, 0, 20261223 + _tick] as Array);
     }
@@ -47,14 +47,14 @@ class Demo {
         _tick++;
         if (_game.mode != MODE_PLAY) {
             if (_tick % 12 == 0) {
-                _game.play(start());
+                _game.play(opening());
             }
             return;
         }
         if (_game.movement != MOVE_NONE) {
             return;
         }
-        var spoke = choose(_game.dial as Dial);
+        var spoke = _tick % 200 < 120 ? choose(_game.dial as Dial) : _tick % Dial.SPOKES; // later anywhere, to see the end
         if (_game.aim != spoke) {
             var right = (spoke - _game.aim + Dial.SPOKES) % Dial.SPOKES;
             _game.press(right <= 3 ? :down : :up);
